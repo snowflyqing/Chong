@@ -11,6 +11,7 @@ import {
   formatElapsedTime,
   hasReachedVictory,
   interpolateStrokePoints,
+  isValidFeedSingleTap,
   pickNextCarpetPresetId,
   shouldShowEnterDetail,
   updateBestTime,
@@ -36,6 +37,13 @@ test('shouldShowEnterDetail unlocks only in feed mode after 3 taps', () => {
   assert.equal(shouldShowEnterDetail('feed', 3), true);
   assert.equal(shouldShowEnterDetail('feed', 5), true);
   assert.equal(shouldShowEnterDetail('detail', 5), false);
+});
+
+test('isValidFeedSingleTap allows quick single taps and rejects drags, long presses, and bounces', () => {
+  assert.equal(isValidFeedSingleTap({ dragDistPx: 3, pressDurationMs: 120, msSinceLastTap: 250 }), true);
+  assert.equal(isValidFeedSingleTap({ dragDistPx: 22, pressDurationMs: 120, msSinceLastTap: 250 }), false);
+  assert.equal(isValidFeedSingleTap({ dragDistPx: 2, pressDurationMs: 520, msSinceLastTap: 250 }), false);
+  assert.equal(isValidFeedSingleTap({ dragDistPx: 2, pressDurationMs: 90, msSinceLastTap: 60 }), false);
 });
 
 test('hasReachedVictory triggers strictly at 99%', () => {

@@ -27,6 +27,7 @@ async function main() {
     },
     loader: {
       '.css': 'empty',
+      '.mp3': 'dataurl',
     },
   });
 
@@ -34,7 +35,7 @@ async function main() {
 
   // Grab compiled CSS from Vite's dist/assets if present, else inline fallback base styles
   let cssCode = `
-    html,body,#root{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:#132620;color:#f6eedc;font-family:"Noto Sans SC","PingFang SC",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+    html,body,#root{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:#dfd3c2;color:#443123;font-family:"Noto Sans SC","PingFang SC",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
   `;
   const assetsDir = path.join(distDir, 'assets');
   if (fs.existsSync(assetsDir)) {

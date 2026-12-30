@@ -154,6 +154,22 @@ export function shouldShowEnterDetail(scene: SceneMode, feedTaps: number): boole
 }
 
 /**
+ * Validates that a Feed interaction is a crisp single tap (rejecting drags,
+ * vertical swipes, long-presses, and rapid double-trigger bounce).
+ */
+export function isValidFeedSingleTap(params: {
+  dragDistPx: number;
+  pressDurationMs: number;
+  msSinceLastTap: number;
+}): boolean {
+  return (
+    params.dragDistPx <= 14 &&
+    params.pressDurationMs <= 400 &&
+    params.msSinceLastTap >= 120
+  );
+}
+
+/**
  * Checks whether cleanliness percentage reaches the settlement target.
  */
 export function hasReachedVictory(cleanPercent: number): boolean {

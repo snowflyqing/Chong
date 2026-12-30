@@ -38,8 +38,15 @@ import {
   computeStars,
   hasReachedVictory,
   interpolateStrokePoints,
+  isValidFeedSingleTap,
+  pickNextCarpetPresetId,
   updateBestTime,
 } from './rules';
+import {
+  SaveStorageAdapter,
+  createSaveAdapter,
+  mergeBestTimes,
+} from './storage';
 
 export interface HudSnapshot {
   scene: SceneMode;
@@ -60,8 +67,6 @@ export interface HudSnapshot {
   isNewRecord: boolean;
   hintText: string;
 }
-
-const BEST_TIME_STORAGE_KEY = 'wash_master_best_times_v1';
 
 export interface EngineCallbacks {
   onHudUpdate: (snapshot: HudSnapshot) => void;
@@ -125,6 +130,7 @@ export class WasherSceneEngine {
   private presetIndex = 0;
   private bestTimes: Record<string, number> = {};
   private isNewRecord = false;
+  private saveAdapter: SaveStorageAdapter = createSaveAdapter();
   private activeDirtRate = 0;
 
   // Textures & masks
@@ -178,7 +184,10 @@ export class WasherSceneEngine {
   private lastUv: { x: number; y: number } | null = null;
   private lastHitWorld = new THREE.Vector3(0, RUG_CENTER_Y, RUG_Z);
   private pointerDownPos = { x: 0, y: 0 };
-  private hintText = '点按地毯试喷水柱';
+  private pointerDownTime = 0;
+  private lastFeedTapAt = 0;
+  private feedDownHit: { point: THREE.Vector3; uv: THREE.Vector2 } | null = null;
+  private hintText = '轻点地毯冲掉污渍（点 3 下解锁详情页）';
 
   // Timing & pacing
   private frameId = 0;
@@ -224,18 +233,8 @@ export class WasherSceneEngine {
       this.renderer.compile(this.scene, this.camera);
     }
 
-    // Load saved local best times safely
-    try {
-      const raw = localStorage.getItem(BEST_TIME_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Record<string, number>;
-        if (parsed && typeof parsed === 'object') {
-          this.bestTimes = parsed;
-        }
-      }
-    } catch {
-      // Ignore storage failures in restricted contexts
-    }
+    // Hydrate best records via Douyin cloud storage (or localStorage fallback in local preview)
+    void this.hydrateBestTimes();
 
     // Render frame 0 immediately so first paint never shows a blank background
     this.renderer.render(this.scene, this.camera);
@@ -243,15 +242,26 @@ export class WasherSceneEngine {
     this.scheduleNextTick();
   }
 
+  private async hydrateBestTimes(): Promise<void> {
+    try {
+      const loaded = await this.saveAdapter.load();
+      if (this.isDisposed) return;
+      this.bestTimes = mergeBestTimes(this.bestTimes, loaded.bestTimes);
+      this.pushHudSnapshot(true);
+    } catch {
+      // Ignore storage failures in restricted contexts
+    }
+  }
+
   private saveBestTime(presetId: string, seconds: number): void {
     const result = updateBestTime(this.bestTimes[presetId], seconds);
     this.isNewRecord = result.isNewRecord;
     this.bestTimes[presetId] = result.bestSeconds;
-    try {
-      localStorage.setItem(BEST_TIME_STORAGE_KEY, JSON.stringify(this.bestTimes));
-    } catch {
-      // Ignore storage errors
-    }
+    void this.saveAdapter.save({
+      version: 1,
+      bestTimes: this.bestTimes,
+      updatedAt: Date.now(),
+    });
   }
 
   private getCurrentPreset(): CarpetPreset {
@@ -279,7 +289,7 @@ export class WasherSceneEngine {
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
-    this.renderer.domElement.style.touchAction = 'none';
+    this.renderer.domElement.style.touchAction = this.mode === 'feed' ? 'pan-y' : 'none';
     this.renderer.domElement.setAttribute('data-testid', 'wash-canvas');
 
     this.container.appendChild(this.renderer.domElement);
@@ -1154,7 +1164,7 @@ export class WasherSceneEngine {
       }
     }
 
-    if (hasReachedVictory(cleanPct)) {
+    if (this.mode === 'detail' && hasReachedVictory(cleanPct)) {
       // Auto-clear the final ~1% trace residue so the finished rug shines completely spotless
       const { data } = this.maskGrid;
       for (let i = 0; i < data.length; i += 4) {
@@ -1171,7 +1181,6 @@ export class WasherSceneEngine {
       this.isPointerDown = false;
       this.audio.setSpraying(false, this.flow, 0);
       this.saveBestTime(this.getCurrentPreset().id, this.elapsedSeconds);
-      this.audio.playFinishDing();
       this.audio.playVictoryFanfare();
       this.vibrate(40);
       this.hintText = '100% 焕然一新！';
@@ -1185,6 +1194,18 @@ export class WasherSceneEngine {
     this.isPointerDown = true;
     this.activePointerId = e.pointerId;
     this.pointerDownPos = { x: e.clientX, y: e.clientY };
+    this.pointerDownTime = performance.now();
+
+    const hit = this.getPointerHit(e.clientX, e.clientY);
+
+    if (this.mode === 'feed') {
+      // Feed compliance: only trigger on clean single-tap release; never hijack swipes or long-presses
+      this.feedDownHit = hit;
+      if (hit) {
+        this.aimWorldTarget.copy(hit.point);
+      }
+      return;
+    }
 
     try {
       this.renderer.domElement.setPointerCapture(e.pointerId);
@@ -1192,37 +1213,16 @@ export class WasherSceneEngine {
       // Ignore pointer capture issues on synthetic events
     }
 
-    const hit = this.getPointerHit(e.clientX, e.clientY);
     if (!hit) return;
 
     this.aimWorldTarget.copy(hit.point);
     this.lastHitWorld.copy(hit.point);
     this.lastUv = { x: hit.uv.x, y: hit.uv.y };
 
-    if (this.mode === 'feed') {
-      // Douyin Feed Hook: bold dramatic single-tap water blast exposing the crimson-gold emblem!
-      this.feedTaps += 1;
-      this.burstTimer = 0.34;
-      const blastScale = this.feedTaps === 1 ? 2.3 : 2.05;
-      this.applySprayAt(hit.uv.x, hit.uv.y, hit.point, blastScale, 2.35);
-      this.audio.playBurst(this.flow);
-      this.vibrate(24);
-
-      if (this.feedTaps >= FEED_TAPS_TO_UNLOCK && !this.unlockChimePlayed) {
-        this.unlockChimePlayed = true;
-        this.hintText = '已解锁！点击下方「进入详情页」拖动完整冲洗';
-        this.audio.playUnlockChime();
-      } else if (this.feedTaps < FEED_TAPS_TO_UNLOCK) {
-        const left = FEED_TAPS_TO_UNLOCK - this.feedTaps;
-        this.hintText = `再轻点 ${left} 下解锁完整冲洗`;
-      }
-      this.pushHudSnapshot(true);
-    } else {
-      // Detail mode: immediate continuous foaming or 3-pass washing!
-      this.applySprayAt(hit.uv.x, hit.uv.y, hit.point, 1.0, this.tool === 'foam' ? 1.15 : 1.05);
-      this.audio.setSpraying(true, this.flow, this.activeDirtRate);
-      this.vibrate(12);
-    }
+    // Detail mode: immediate continuous foaming or 3-pass washing!
+    this.applySprayAt(hit.uv.x, hit.uv.y, hit.point, 1.0, this.tool === 'foam' ? 1.15 : 1.05);
+    this.audio.setSpraying(true, this.flow, this.activeDirtRate);
+    this.vibrate(12);
   };
 
   private handlePointerMove = (e: PointerEvent): void => {
@@ -1235,14 +1235,17 @@ export class WasherSceneEngine {
     if (this.phase === 'victory') return;
 
     if (this.mode === 'feed') {
-      // In Feed mode dragging does NOT wash continuously!
+      // In Feed mode dragging/swiping cancels the tap candidate and does NOT wash!
       const dragDist = Math.hypot(
         e.clientX - this.pointerDownPos.x,
         e.clientY - this.pointerDownPos.y
       );
-      if (dragDist > 26 && this.feedTaps < FEED_TAPS_TO_UNLOCK) {
-        this.hintText = '预览页仅支持单击试喷 · 点 3 下进入详情页';
-        this.pushHudSnapshot(true);
+      if (dragDist > 14) {
+        this.feedDownHit = null;
+        if (this.feedTaps < FEED_TAPS_TO_UNLOCK) {
+          this.hintText = '预览页仅支持单击试喷 · 点 3 下进入详情页';
+          this.pushHudSnapshot(true);
+        }
       }
       return;
     }
@@ -1275,17 +1278,65 @@ export class WasherSceneEngine {
 
   private handlePointerUp = (e: PointerEvent): void => {
     if (this.activePointerId !== null && e.pointerId !== this.activePointerId) return;
+    const wasDown = this.isPointerDown;
     this.isPointerDown = false;
     this.activePointerId = null;
     this.lastUv = null;
+
+    if (this.mode === 'feed') {
+      const tapHit = this.feedDownHit;
+      this.feedDownHit = null;
+      if (!wasDown || this.phase !== 'playing' || !tapHit) return;
+
+      const now = performance.now();
+      const dragDistPx = Math.hypot(
+        e.clientX - this.pointerDownPos.x,
+        e.clientY - this.pointerDownPos.y
+      );
+      const pressDurationMs = now - this.pointerDownTime;
+      const msSinceLastTap = now - this.lastFeedTapAt;
+
+      if (!isValidFeedSingleTap({ dragDistPx, pressDurationMs, msSinceLastTap })) {
+        return;
+      }
+
+      this.lastFeedTapAt = now;
+      this.aimWorldTarget.copy(tapHit.point);
+      this.lastHitWorld.copy(tapHit.point);
+      this.feedTaps += 1;
+      this.burstTimer = 0.34;
+      const blastScale = this.feedTaps === 1 ? 2.3 : 2.05;
+      this.applySprayAt(tapHit.uv.x, tapHit.uv.y, tapHit.point, blastScale, 2.35);
+      this.audio.playBurst(this.flow);
+      this.vibrate(24);
+
+      if (this.feedTaps >= FEED_TAPS_TO_UNLOCK && !this.unlockChimePlayed) {
+        this.unlockChimePlayed = true;
+        this.hintText = '已解锁！点击下方「进入详情页」拖动完整冲洗';
+        this.audio.playUnlockChime();
+      } else if (this.feedTaps < FEED_TAPS_TO_UNLOCK) {
+        const left = FEED_TAPS_TO_UNLOCK - this.feedTaps;
+        this.hintText = `再轻点 ${left} 下解锁完整冲洗`;
+      }
+      this.pushHudSnapshot(true);
+      return;
+    }
+
     if (this.mode === 'detail') {
       this.audio.setSpraying(false, this.flow);
+    }
+  };
+
+  private handleDblClick = (e: MouseEvent): void => {
+    if (this.mode === 'feed') {
+      e.preventDefault();
     }
   };
 
   private handleBlur = (): void => {
     this.isPointerDown = false;
     this.activePointerId = null;
+    this.feedDownHit = null;
     this.lastUv = null;
     this.audio.setSpraying(false, this.flow);
   };
@@ -1297,6 +1348,7 @@ export class WasherSceneEngine {
   private bindEvents(): void {
     const el = this.renderer.domElement;
     el.addEventListener('pointerdown', this.handlePointerDown);
+    el.addEventListener('dblclick', this.handleDblClick);
     window.addEventListener('pointermove', this.handlePointerMove);
     window.addEventListener('pointerup', this.handlePointerUp);
     window.addEventListener('pointercancel', this.handlePointerUp);
@@ -1387,6 +1439,8 @@ export class WasherSceneEngine {
     if (this.mode === 'detail') return;
     this.audio.unlock();
     this.mode = 'detail';
+    this.feedDownHit = null;
+    this.renderer.domElement.style.touchAction = 'none';
     this.audio.setToolMode(this.tool);
     this.hintText = '可先切「打泡沫」泡软泥垢，再冲水更解压';
     this.pushHudSnapshot(true);
@@ -1711,6 +1765,7 @@ export class WasherSceneEngine {
 
     const el = this.renderer.domElement;
     el.removeEventListener('pointerdown', this.handlePointerDown);
+    el.removeEventListener('dblclick', this.handleDblClick);
     window.removeEventListener('pointermove', this.handlePointerMove);
     window.removeEventListener('pointerup', this.handlePointerUp);
     window.removeEventListener('pointercancel', this.handlePointerUp);
