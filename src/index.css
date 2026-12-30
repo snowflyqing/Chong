@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #dfd3c2;
+    color: #443123;
+    font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+}
+
+.flow-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(88, 66, 48, 0.22);
+  border: 1.5px solid rgba(255, 248, 234, 0.85);
+  outline: none;
+  cursor: pointer;
+}
+
+.flow-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ffe08a, #f2ab3c);
+  border: 2.5px solid #fffaf0;
+  box-shadow: 0 3px 10px rgba(78, 52, 32, 0.35);
+  cursor: pointer;
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.flow-slider::-webkit-slider-thumb:active {
+  transform: scale(1.12);
+}
+
+.flow-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ffe08a, #f2ab3c);
+  border: 2.5px solid #fffaf0;
+  box-shadow: 0 3px 10px rgba(78, 52, 32, 0.35);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

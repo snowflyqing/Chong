@@ -1,0 +1,6 @@
+{
+  "name": "冲冲冲！清理大师",
+  "description": "竖屏 3D 高压水枪清洗波斯地毯解压小游戏，支持 Feed 点按预览与详情页长按拖动冲洗。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
