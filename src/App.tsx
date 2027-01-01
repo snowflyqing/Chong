@@ -142,7 +142,7 @@ export default function App() {
       />
 
       {/* Top HUD — clears Douyin right rail (>= 44pt) and keeps >= 44pt (88x88@2x) button hitboxes */}
-      <header className="pointer-events-none fixed top-0 left-0 right-0 z-10 pl-3 pr-[58px] sm:pl-4 sm:pr-[64px] pt-[max(10px,env(safe-area-inset-top))] pb-3 bg-gradient-to-b from-[#f6e3cb]/55 via-[#f6e3cb]/18 to-transparent">
+      <header className="pointer-events-none fixed top-0 left-0 right-0 z-10 pl-3 pr-[58px] sm:pl-4 sm:pr-[64px] pt-[max(10px,env(safe-area-inset-top))] pb-1.5 sm:pb-3 bg-gradient-to-b from-[#f6e3cb]/55 via-[#f6e3cb]/18 to-transparent">
         <div className="max-w-lg mx-auto">
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
             {/* Title */}
@@ -287,15 +287,14 @@ export default function App() {
         </div>
       </header>
 
-      {/* Bottom Controls: Cleared above Douyin bottom title zone and left of right 44pt+ rail */}
-      <footer className="pointer-events-none fixed bottom-0 left-0 right-0 z-10 pl-3 pr-[58px] sm:pl-6 sm:pr-[64px] pb-[max(78px,calc(70px+env(safe-area-inset-bottom)))] sm:pb-6 pt-6 bg-gradient-to-t from-[#e2c299]/40 via-[#e2c299]/10 to-transparent">
-        <div className="w-full flex flex-col gap-2">
-          {/* Bottom Controls Row: Slider/Tools on left, Enter Detail CTA or Hint on right */}
-          <div className="flex items-end justify-between gap-2 sm:gap-3">
-            <div className="flex flex-col gap-2">
-              {hud.scene === 'detail' && hud.phase === 'playing' && (
+      {/* Bottom Controls: Single compact row on mobile, cleared above Douyin bottom title zone and left of right 44pt+ rail */}
+      <footer className="pointer-events-none fixed bottom-0 left-0 right-0 z-10 pl-3 pr-[58px] sm:pl-6 sm:pr-[64px] pb-[max(78px,calc(68px+env(safe-area-inset-bottom)))] sm:pb-6 pt-3 bg-gradient-to-t from-[#e2c299]/35 via-[#e2c299]/8 to-transparent">
+        <div className="w-full flex flex-col gap-1.5">
+          {hud.scene === 'detail' && hud.phase === 'playing' ? (
+            <div className="flex items-end justify-between gap-2 sm:gap-3">
+              <div className="flex flex-1 sm:flex-initial items-stretch sm:items-center gap-1.5 sm:gap-2.5 min-w-0">
                 <div
-                  className="pointer-events-auto inline-flex items-center p-1 rounded-2xl bg-[#fff8ec]/92 border-2 border-[#f2dfc1] shadow-[0_6px_16px_rgba(68,45,26,0.22)] w-fit"
+                  className="pointer-events-auto inline-flex items-center p-1 rounded-2xl bg-[#fff8ec]/94 border-2 border-[#f2dfc1] shadow-[0_5px_14px_rgba(68,45,26,0.20)] shrink-0"
                   role="group"
                   aria-label="清洗工具切换"
                 >
@@ -307,16 +306,16 @@ export default function App() {
                       e.currentTarget.blur();
                       engineRef.current?.setTool('foam');
                     }}
-                    className={`flex items-center justify-center gap-1.5 min-w-[82px] min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-[#f5b94c] ${
+                    className={`flex items-center justify-center gap-1 sm:gap-1.5 min-w-[66px] sm:min-w-[82px] min-h-[44px] px-2 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-[#f5b94c] ${
                       hud.tool === 'foam'
                         ? 'bg-[#d8eff8] text-[#265c72] shadow-sm'
                         : 'text-[#6c533c] hover:bg-[#f5ead8]'
                     }`}
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-[#5aa8c9]" />
+                    <Sparkles className="w-3.5 h-3.5 text-[#5aa8c9] shrink-0" />
                     <span>打泡沫</span>
                     {hud.foamPercent >= 3 && (
-                      <span className="tabular-nums text-[10px] opacity-80">
+                      <span className="hidden sm:inline tabular-nums text-[10px] opacity-80">
                         {Math.round(hud.foamPercent)}%
                       </span>
                     )}
@@ -329,28 +328,81 @@ export default function App() {
                       e.currentTarget.blur();
                       engineRef.current?.setTool('rinse');
                     }}
-                    className={`flex items-center justify-center gap-1.5 min-w-[82px] min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-[#f5b94c] ${
+                    className={`flex items-center justify-center gap-1 sm:gap-1.5 min-w-[66px] sm:min-w-[82px] min-h-[44px] px-2 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-[#f5b94c] ${
                       hud.tool === 'rinse'
                         ? 'bg-gradient-to-b from-[#ffe18c] to-[#f4b342] text-[#4c331c] shadow-sm'
                         : 'text-[#6c533c] hover:bg-[#f5ead8]'
                     }`}
                   >
-                    <Droplets className="w-3.5 h-3.5" />
+                    <Droplets className="w-3.5 h-3.5 shrink-0" />
                     <span>高压冲</span>
                   </button>
                 </div>
-              )}
 
-              <div className="pointer-events-auto w-[162px] sm:w-[228px] rounded-2xl px-3 sm:px-3.5 pt-2 pb-0.5 bg-[#fff8ec]/92 border-2 border-[#f2dfc1] shadow-[0_6px_16px_rgba(68,45,26,0.22)]">
-                <div className="flex items-center justify-between text-xs gap-1.5">
+                <div className="pointer-events-auto relative flex-1 min-w-[116px] sm:flex-none sm:w-[228px] h-[56px] rounded-2xl px-2.5 sm:px-3.5 pt-[10px] sm:pt-[12px] bg-[#fff8ec]/94 border-2 border-[#f2dfc1] shadow-[0_5px_14px_rgba(68,45,26,0.20)] flex items-end">
+                  <div className="pointer-events-none absolute top-[5px] sm:top-[6px] left-2.5 right-2.5 sm:left-3.5 sm:right-3.5 flex items-center justify-between text-[11px] sm:text-xs leading-none gap-1">
+                    <label
+                      htmlFor="water-flow-slider"
+                      className="flex items-center gap-1 font-bold text-[#563d28] whitespace-nowrap"
+                    >
+                      <Droplets className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#5aa8c9] shrink-0" />
+                      <span>{hud.tool === 'foam' ? '泡沫' : '水流'}</span>
+                      <span className="hidden sm:inline text-[#9e8062]" aria-hidden="true">·</span>
+                      <span className="hidden sm:inline text-[#4a9387] font-semibold" data-testid="nozzle-mode">
+                        {hud.nozzleMode}
+                      </span>
+                    </label>
+                    <span className="tabular-nums font-bold text-[#d48b28] shrink-0">
+                      {Math.round(((hud.flow - MIN_FLOW) / (MAX_FLOW - MIN_FLOW)) * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    id="water-flow-slider"
+                    data-testid="flow-slider"
+                    type="range"
+                    min={MIN_FLOW}
+                    max={MAX_FLOW}
+                    step={0.05}
+                    value={hud.flow}
+                    aria-label="水流大小"
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value);
+                      engineRef.current?.setFlow(val);
+                    }}
+                    className="flow-slider"
+                  />
+                </div>
+              </div>
+
+              <div className="hidden sm:flex ml-auto flex-col items-end pb-1">
+                <p
+                  className="inline-block text-xs font-bold text-[#5c4028] bg-[#fff8ec]/92 border border-[#f0dfc2] px-3 py-1.5 rounded-full shadow-[0_3px_10px_rgba(92,62,38,0.14)] whitespace-nowrap"
+                  data-testid="scene-hint"
+                >
+                  {hud.hintText.startsWith('已冲净') || hud.hintText.startsWith('快冲完')
+                    ? hud.hintText
+                    : suggestHighlight && !hud.highlightDirt
+                      ? '可点右上高亮残留污渍'
+                      : hud.tool === 'foam'
+                        ? hud.foamPercent >= 25
+                          ? '已铺泡沫 · 切高压冲更爽快'
+                          : '喷涂泡沫泡软重污区域'
+                        : '1遍淡 · 2遍泥点 · 3遍净'}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-end justify-between gap-2 sm:gap-3">
+              <div className="pointer-events-auto relative w-[154px] sm:w-[228px] h-[56px] rounded-2xl px-2.5 sm:px-3.5 pt-[10px] sm:pt-[12px] bg-[#fff8ec]/94 border-2 border-[#f2dfc1] shadow-[0_5px_14px_rgba(68,45,26,0.20)] flex items-end shrink-0">
+                <div className="pointer-events-none absolute top-[5px] sm:top-[6px] left-2.5 right-2.5 sm:left-3.5 sm:right-3.5 flex items-center justify-between text-[11px] sm:text-xs leading-none gap-1">
                   <label
                     htmlFor="water-flow-slider"
                     className="flex items-center gap-1 font-bold text-[#563d28] whitespace-nowrap"
                   >
-                    <Droplets className="w-3.5 h-3.5 text-[#5aa8c9]" />
-                    <span>{hud.tool === 'foam' && hud.scene === 'detail' ? '泡沫' : '水流'}</span>
-                    <span className="text-[#9e8062]" aria-hidden="true">·</span>
-                    <span className="text-[#4a9387] font-semibold" data-testid="nozzle-mode">
+                    <Droplets className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#5aa8c9] shrink-0" />
+                    <span>水流</span>
+                    <span className="hidden sm:inline text-[#9e8062]" aria-hidden="true">·</span>
+                    <span className="hidden sm:inline text-[#4a9387] font-semibold" data-testid="nozzle-mode">
                       {hud.nozzleMode}
                     </span>
                   </label>
@@ -374,47 +426,52 @@ export default function App() {
                   className="flow-slider"
                 />
               </div>
-            </div>
 
-            <div className="ml-auto flex flex-col items-end gap-2 pb-0.5">
-              {showEnterDetail && hud.phase === 'playing' ? (
-                <button
-                  type="button"
-                  data-testid="enter-detail-btn"
-                  onClick={(e) => {
-                    e.currentTarget.blur();
-                    engineRef.current?.enterDetailMode();
-                  }}
-                  className="pointer-events-auto min-w-[140px] sm:min-w-[168px] min-h-[48px] px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl font-bold text-[14px] sm:text-[15px] text-[#4c331c] bg-gradient-to-b from-[#ffe292] to-[#f4b342] border-2 border-[#fffaf0] shadow-[0_6px_18px_rgba(72,48,26,0.32)] hover:brightness-105 active:scale-95 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#fffaf0]"
-                >
-                  <span>进入详情页</span>
-                  <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-                </button>
-              ) : hud.scene === 'feed' ? (
-                <p
-                  className="inline-block text-xs font-bold text-[#5c4028] bg-[#fff8ec]/90 border border-[#f0dfc2] px-2.5 py-1 rounded-full shadow-[0_3px_10px_rgba(92,62,38,0.14)] whitespace-nowrap"
-                  data-testid="feed-hint"
-                >
-                  点按试喷 · {Math.min(hud.feedTaps, FEED_TAPS_TO_UNLOCK)}/{FEED_TAPS_TO_UNLOCK}
-                </p>
-              ) : (
-                <p
-                  className="inline-block text-xs font-bold text-[#5c4028] bg-[#fff8ec]/90 border border-[#f0dfc2] px-2.5 py-1 rounded-full shadow-[0_3px_10px_rgba(92,62,38,0.14)] text-right max-w-[152px] sm:max-w-[260px]"
-                  data-testid="scene-hint"
-                >
-                  {hud.hintText.startsWith('已冲净') || hud.hintText.startsWith('快冲完')
-                    ? hud.hintText
-                    : suggestHighlight && !hud.highlightDirt
-                      ? '可点右上高亮残留污渍'
-                      : hud.tool === 'foam'
-                        ? hud.foamPercent >= 25
-                          ? '已铺泡沫 · 切高压冲更爽快'
-                          : '喷涂泡沫泡软重污区域'
-                        : '1遍淡 · 2遍泥点 · 3遍净'}
-                </p>
-              )}
+              <div className="ml-auto flex flex-col items-end gap-1.5 pb-0.5">
+                {showEnterDetail && hud.phase === 'playing' ? (
+                  <button
+                    type="button"
+                    data-testid="enter-detail-btn"
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      engineRef.current?.enterDetailMode();
+                    }}
+                    className="pointer-events-auto min-w-[138px] sm:min-w-[168px] min-h-[48px] px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl font-bold text-[14px] sm:text-[15px] text-[#4c331c] bg-gradient-to-b from-[#ffe292] to-[#f4b342] border-2 border-[#fffaf0] shadow-[0_6px_18px_rgba(72,48,26,0.32)] hover:brightness-105 active:scale-95 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#fffaf0]"
+                  >
+                    <span>进入详情页</span>
+                    <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                  </button>
+                ) : hud.scene === 'feed' ? (
+                  <p
+                    className="inline-block text-xs font-bold text-[#5c4028] bg-[#fff8ec]/92 border border-[#f0dfc2] px-2.5 py-1 rounded-full shadow-[0_3px_10px_rgba(92,62,38,0.14)] whitespace-nowrap"
+                    data-testid="feed-hint"
+                  >
+                    点按试喷 · {Math.min(hud.feedTaps, FEED_TAPS_TO_UNLOCK)}/{FEED_TAPS_TO_UNLOCK}
+                  </p>
+                ) : null}
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* Subtle non-wrapping mobile hint tucked neatly below controls without overlapping the carpet */}
+          {hud.scene === 'detail' && hud.phase === 'playing' && (
+            <div className="sm:hidden flex justify-center h-0 overflow-visible">
+              <p
+                className="mt-1.5 inline-block h-fit text-[10px] leading-none font-bold text-[#5c4028]/90 bg-[#fff8ec]/82 border border-[#f0dfc2] px-2.5 py-1 rounded-full shadow-[0_2px_6px_rgba(92,62,38,0.10)] whitespace-nowrap"
+                data-testid="scene-hint-mobile"
+              >
+                {hud.hintText.startsWith('已冲净') || hud.hintText.startsWith('快冲完')
+                  ? hud.hintText
+                  : suggestHighlight && !hud.highlightDirt
+                    ? '可点右上高亮残留污渍'
+                    : hud.tool === 'foam'
+                      ? hud.foamPercent >= 25
+                        ? '已铺泡沫 · 切高压冲更爽快'
+                        : '喷涂泡沫泡软重污区域'
+                      : '1遍淡 · 2遍泥点 · 3遍净'}
+              </p>
+            </div>
+          )}
         </div>
       </footer>
 

@@ -1376,15 +1376,15 @@ export class WasherSceneEngine {
     // brass pressure dial, red trigger, and curved hose shine unmistakably in frame!
     if (aspect < 0.72) {
       this.camera.fov = 50;
-      this.camera.position.set(0, 2.08, 9.05);
-      // Generous portrait framing: walnut frame + gallery lamps + bokeh edges breathe nicely
-      this.gunAnchor.position.set(0.76, 0.86, 4.05);
-      this.gunAnchor.scale.setScalar(0.62);
+      this.camera.position.set(0, 1.88, 9.45);
+      // Generous portrait framing: rug, tassels & frame float cleanly above bottom controls
+      this.gunAnchor.position.set(0.82, 0.76, 4.05);
+      this.gunAnchor.scale.setScalar(0.58);
     } else if (aspect < 1.05) {
       this.camera.fov = 45;
-      this.camera.position.set(0, 2.05, 7.8);
-      this.gunAnchor.position.set(1.16, 0.90, 4.05);
-      this.gunAnchor.scale.setScalar(0.84);
+      this.camera.position.set(0, 1.98, 8.05);
+      this.gunAnchor.position.set(1.16, 0.88, 4.05);
+      this.gunAnchor.scale.setScalar(0.82);
     } else {
       // Desktop widescreen framing
       this.camera.fov = 43;
@@ -1646,16 +1646,16 @@ export class WasherSceneEngine {
     const breathX = Math.sin(this.elapsedClock * 0.55) * 0.06;
     const breathY = Math.cos(this.elapsedClock * 0.42) * 0.04;
     const aspect = this.camera.aspect;
-    const baseZ = aspect < 0.72 ? 9.05 : aspect < 1.05 ? 7.8 : 7.25;
-    const baseY = aspect < 0.72 ? 2.08 : aspect < 1.05 ? 2.05 : 2.08;
+    const baseZ = aspect < 0.72 ? 9.45 : aspect < 1.05 ? 8.05 : 7.25;
+    const baseY = aspect < 0.72 ? 1.88 : aspect < 1.05 ? 1.98 : 2.08;
 
     this.camera.position.set(
       breathX + (Math.random() - 0.5) * shake,
       baseY + breathY + (Math.random() - 0.5) * shake,
       baseZ
     );
-    // Lift portrait framing slightly so bottom controls & text never touch the carpet or duckboard
-    const lookYOffset = aspect < 0.72 ? 0.04 : aspect < 1.05 ? 0.24 : 0.38;
+    // Lift portrait framing so bottom controls never overlap the carpet or tassels on short viewports
+    const lookYOffset = aspect < 0.72 ? -0.24 : aspect < 1.05 ? 0.14 : 0.38;
     this.camera.lookAt(0, RUG_CENTER_Y + lookYOffset, 0);
 
     // Smoothly track aim target with pressure gun & spring recoil
